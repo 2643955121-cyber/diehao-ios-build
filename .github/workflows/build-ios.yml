@@ -1,0 +1,72 @@
+name: Build Diehao iOS (community unsigned)
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: Free standard macOS build machine
+        type: choice
+        default: macos-15-intel
+        options:
+          - macos-15-intel
+          - macos-15
+permissions:
+  contents: read
+jobs:
+  ios:
+    if: github.event.repository.visibility == 'public'
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 60
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+      IPHONEOS_DEPLOYMENT_TARGET: '16.0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Get pinned Apache-2.0 community source and apply patches
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fL --retry 2 https://codeload.github.com/ldjx7/multi-agent-account-manager/tar.gz/c34fa71f1afbf6fddc6d0edad078e15e9cf360df -o source.tar.gz
+          mkdir diehao
+          tar -xzf source.tar.gz --strip-components=1 -C diehao
+          cd diehao
+          patch -p1 < ../no-sponsors.patch
+          patch -p1 < ../iphone-responsive-ui.patch
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.25.x'
+          cache: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+      - name: Ensure iOS build dependencies
+        run: |
+          for pkg in xcodegen libimobiledevice cocoapods; do
+            brew list "$pkg" >/dev/null 2>&1 || brew install "$pkg"
+          done
+      - name: Build community unsigned IPA
+        working-directory: diehao
+        run: |
+          npm ci
+          bash scripts/build-ios-ipa.sh
+      - name: Verify package and archive license
+        run: |
+          set -euo pipefail
+          original=diehao/src-tauri/target/ios/account-manager-ios-unsigned.ipa
+          test -s "$original"
+          unzip -tq "$original"
+          mkdir -p artifact
+          cp "$original" artifact/Diehao-v0.9.13-clean-mobile-unsigned.ipa
+          cp LICENSE-upstream artifact/LICENSE-upstream
+          cd artifact
+          shasum -a 256 Diehao-v0.9.13-clean-mobile-unsigned.ipa > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Diehao-v0.9.13-clean-mobile-unsigned
+          path: artifact/
+          if-no-files-found: error
+          retention-days: 7
