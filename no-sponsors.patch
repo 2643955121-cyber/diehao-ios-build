@@ -1,0 +1,41 @@
+--- a/src/main.ts
++++ b/src/main.ts
+@@ -5475,14 +5475,14 @@
+     try {
+       const loggedInAtStart = Boolean(snapshot?.cloudAccount?.loggedIn);
+       const [sp, lt, winsRes] = await Promise.all([
+-        invoke<SponsorsPayload>("get_sponsors", { force }).catch(() => null),
++        Promise.resolve<SponsorsPayload | null>(null), // Personal build: do not request sponsor ads.
+         invoke<LotteryCurrentPayload>("get_current_lottery", { force }).catch(() => null),
+         loggedInAtStart
+           ? invoke<MyWinsPayload>("get_my_wins").catch(() => null)
+           : Promise.resolve(null),
+       ]);
+       if (seq !== welfareRefreshSeq) return;
+-      if (sp) welfareState.sponsors = sp;
++      welfareState.sponsors = sp;
+       if (lt) {
+         welfareState.lottery = lt;
+         if (!winsRes) {
+@@ -6589,7 +6589,7 @@
+               : `<span class="computer-control-dot" aria-hidden="true"></span>`;
+           return `<button id="topbar-computer-control-btn" class="glass-icon-pill computer-control-pill ${activeClass}" title="${escapeHtml(tip)}" type="button">${ICON_COMPUTER_CONTROL}${badgeHtml}</button>`;
+         })()}
+-        <button id="topbar-refresh-btn" class="glass-icon-pill ${topbarRefreshing ? "spinning" : ""}" title="${tHtml("立即刷新云端配置（赞助商 / 福利活动 / 账号状态）")}" type="button" ${topbarRefreshing ? "disabled" : ""}>${ICON_REFRESH}</button>
++        <button id="topbar-refresh-btn" class="glass-icon-pill ${topbarRefreshing ? "spinning" : ""}" title="${tHtml("立即刷新云端配置（福利活动 / 账号状态）")}" type="button" ${topbarRefreshing ? "disabled" : ""}>${ICON_REFRESH}</button>
+         <button id="glass-cmd-palette-btn" class="glass-cmd-pill" title="${tHtml("打开快速命令与搜索")}" type="button">
+           <span>${tHtml("命令")}</span>
+           <span class="glass-cmd-kbd">${kbdText}</span>
+--- a/src-tauri/src/session_manager/cloud_sync.rs
++++ b/src-tauri/src/session_manager/cloud_sync.rs
+@@ -5046,6 +5046,10 @@
+   }
+ 
+   pub async fn get_sponsors(&self, force: bool) -> crate::welfare::SponsorsPayload {
++    // Personal iOS build: never fetch sponsored placements, including after a frontend update.
++    if cfg!(target_os = "ios") {
++      return crate::welfare::SponsorsPayload::disabled();
++    }
+     let (fallback_url, token) = self.resolve_optional_welfare_server_and_token().await;
+     crate::welfare::fetch_sponsors(fallback_url.as_deref(), token.as_deref(), force).await
+   }
