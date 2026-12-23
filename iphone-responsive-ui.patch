@@ -1,6 +1,6 @@
 --- a/src/styles.css
 +++ b/src/styles.css
-@@ -17826,3 +17826,224 @@
+@@ -17826,3 +17826,258 @@
  html[data-theme="dark"] .update-grace-banner {
    color: #fcd34d;
  }
@@ -224,4 +224,38 @@
 +:root[data-platform="ios"].ios-kb-open .wx-mobile .inline-modal:not(.direct-fullscreen-overlay) .modal-card {
 +  max-height: calc(var(--ios-vv-height, 100dvh) - 8px);
 +  padding-bottom: 12px;
++}
++
++/* Keep the setting chooser horizontal even on 320px-wide devices. */
++:root[data-platform="ios"] .wx-mobile .appearance-row-head {
++  flex-direction: column;
++  align-items: stretch;
++}
++
++:root[data-platform="ios"] .wx-mobile .appearance-seg {
++  display: flex;
++  width: 100%;
++  box-sizing: border-box;
++  flex-wrap: wrap;
++}
++
++:root[data-platform="ios"] .wx-mobile .appearance-seg-btn {
++  flex: 1 1 100px;
++  min-height: var(--ios-touch-min);
++  min-width: 0;
++  padding: 8px 10px;
++  line-height: 1.35;
++  white-space: normal;
++  overflow-wrap: normal;
++}
++
++:root[data-platform="ios"] .wx-mobile .wx-mob-header .mobile-sort-btn {
++  height: var(--ios-touch-min);
++  min-width: var(--ios-touch-min);
++}
++
++:root[data-platform="ios"] .wx-mobile .wx-mob-header .mobile-plus-btn {
++  width: var(--ios-touch-min);
++  height: var(--ios-touch-min);
++  flex-shrink: 0;
 +}
